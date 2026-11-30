@@ -227,13 +227,13 @@
         <section id="tab-chat-room" class="tab-content hidden">
             <div class="max-w-4xl mx-auto space-y-6">
                 <div class="bg-gradient-to-br from-slate-900 to-blue-950 text-white rounded-3xl p-8 shadow-2xl border border-slate-800 text-center">
-                    <span class="text-blue-400 font-bold text-xs uppercase tracking-widest bg-blue-900/60 px-3.5 py-1.5 rounded-full border border-blue-700/50">GUEST CHAT · 免登入</span>
+                    <span id="chat-hero-badge" class="text-blue-400 font-bold text-xs uppercase tracking-widest bg-blue-900/60 px-3.5 py-1.5 rounded-full border border-blue-700/50">GUEST CHAT · 免登入</span>
                     <h2 class="text-3xl md:text-4xl font-extrabold mt-3 mb-2 tracking-tight">💬 即時私訊聊天室</h2>
-                    <p class="text-slate-300 text-sm max-w-xl mx-auto">免註冊、免登入，直接私訊店家／賣家，即時溝通車況與預約看車。系統會自動給您一組訪客身分，重新整理後仍可接續原本的對話。</p>
+                    <p id="chat-hero-desc" class="text-slate-300 text-sm max-w-xl mx-auto">免註冊、免登入，直接私訊店家／賣家，即時溝通車況與預約看車。系統會自動給您一組訪客身分，重新整理後仍可接續原本的對話。</p>
                 </div>
 
-                <!-- 免登入訪客身分列 -->
-                <div id="chat-tab-guest-bar" class="bg-white rounded-3xl p-5 shadow-xl border border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <!-- 免登入訪客身分列（僅未登入時顯示） -->
+                <div id="chat-tab-guest-bar" class="bg-white rounded-3xl p-5 shadow-xl border border-slate-100 flex-col sm:flex-row items-center justify-between gap-3" style="display:flex">
                     <div class="flex items-center gap-3">
                         <div class="w-11 h-11 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-xl shadow-inner">👤</div>
                         <div>
@@ -244,6 +244,20 @@
                     <div class="flex items-center gap-2">
                         <input id="chat-guest-name-input" type="text" maxlength="20" placeholder="改個暱稱" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600">
                         <button onclick="saveGuestName()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">儲存</button>
+                    </div>
+                </div>
+
+                <!-- 已登入會員身分列（僅登入時顯示） -->
+                <div id="chat-tab-member-bar" class="bg-white rounded-3xl p-5 shadow-xl border border-slate-100 flex-col sm:flex-row items-center justify-between gap-3" style="display:none">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-xl shadow-inner">✅</div>
+                        <div>
+                            <p class="font-extrabold text-slate-900 text-sm">已登入會員，以會員身分使用聊天室</p>
+                            <p class="text-xs text-slate-500">目前身分：<span id="chat-member-name" class="font-bold text-emerald-600">--</span> <span id="chat-member-id" class="text-slate-400"></span></p>
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-slate-400 text-center sm:text-right leading-relaxed">
+                        訊息將以您的會員 ID 寫入<br>店家回覆時會看到您的會員名稱
                     </div>
                 </div>
 
@@ -1640,6 +1654,13 @@
             document.getElementById('member-created-display').textContent = new Date(member.created_at).toLocaleString();
             navMemberText.textContent = member.name;
             updateSellPageState(member);
+
+            // 會員登入後：聊天室改用會員身分（隱藏訪客提示與訪客身分列）
+            renderGuestBar();
+            const chatTabEl = document.getElementById('tab-chat-room');
+            if (chatTabEl && !chatTabEl.classList.contains('hidden')) {
+                loadChatRoomTab();
+            }
         }
 
         function updateSellPageState(member) {
@@ -1814,9 +1835,11 @@
             navMemberText.textContent = '會員';
             updateSellPageState(null);
 
+            // 登出後回到訪客身分：重新顯示訪客提示與訪客身分列，聊天室改用訪客身分
+            renderGuestBar();
             const chatTab = document.getElementById('tab-chat-room');
             if (chatTab && !chatTab.classList.contains('hidden')) {
-                switchTab('cars');
+                loadChatRoomTab();
             }
         });
 
@@ -2103,7 +2126,40 @@
             return g;
         }
 
+        // 11-b. 統一聊天身分：已登入會員優先，未登入才用訪客身分
+        //   會員 → { id: 會員ID, name: 會員名稱, isMember: true }
+        //   訪客 → { id: 訪客ID, name: 訪客暱稱, isMember: false }
+        function getMember() {
+            try {
+                const raw = localStorage.getItem('uturn_member') || sessionStorage.getItem('uturn_member');
+                if (!raw) return null;
+                const m = JSON.parse(raw);
+                if (!m || m.id == null) return null;
+                return m;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function getIdentity() {
+            const m = getMember();
+            if (m) {
+                return {
+                    id: Number(m.id),
+                    name: m.name || ('會員' + m.id),
+                    isMember: true,
+                    member: m
+                };
+            }
+            const g = getGuest();
+            return { id: Number(g.id), name: g.name, isMember: false, guest: g };
+        }
+
         function saveGuestName() {
+            if (getMember()) {
+                alert('您已登入會員，聊天室會直接使用您的會員名稱，不需要設定訪客暱稱。');
+                return;
+            }
             const input = document.getElementById('chat-guest-name-input');
             const v = (input.value || '').trim();
             if (!v) { alert('請輸入暱稱'); return; }
@@ -2116,14 +2172,43 @@
             alert(`暱稱已更新為「${g.name}」，店家回覆時會看到這個名稱。`);
         }
 
+        // 依身分切換聊天室 UI：會員 → 隱藏訪客提示與訪客身分列；訪客 → 顯示
         function renderGuestBar() {
-            const g = getGuest();
-            const nameEl = document.getElementById('chat-guest-name');
-            const idEl = document.getElementById('chat-guest-id');
-            if (nameEl) nameEl.textContent = g.name;
-            if (idEl) idEl.textContent = `(訪客編號 ${String(g.id).slice(-6)})`;
+            const idt = getIdentity();
+
+            const guestBar = document.getElementById('chat-tab-guest-bar');
+            const memberBar = document.getElementById('chat-tab-member-bar');
             const badge = document.getElementById('chat-user-badge');
-            if (badge) badge.textContent = g.name;
+            const heroBadge = document.getElementById('chat-hero-badge');
+            const heroDesc = document.getElementById('chat-hero-desc');
+
+            if (idt.isMember) {
+                if (guestBar) guestBar.style.display = 'none';
+                if (memberBar) {
+                    memberBar.style.display = 'flex';
+                    const n = document.getElementById('chat-member-name');
+                    const i = document.getElementById('chat-member-id');
+                    if (n) n.textContent = idt.name;
+                    if (i) i.textContent = `(會員編號 ${idt.id})`;
+                }
+                if (heroBadge) heroBadge.textContent = 'MEMBER CHAT · 會員身分';
+                if (heroDesc) {
+                    heroDesc.textContent = `您已登入會員「${idt.name}」，聊天室將以會員身分運作，訊息會記錄在您的會員帳號下，店家回覆時會看到您的會員名稱。`;
+                }
+            } else {
+                if (guestBar) guestBar.style.display = 'flex';
+                if (memberBar) memberBar.style.display = 'none';
+                const nameEl = document.getElementById('chat-guest-name');
+                const idEl = document.getElementById('chat-guest-id');
+                if (nameEl) nameEl.textContent = idt.name;
+                if (idEl) idEl.textContent = `(訪客編號 ${String(idt.id).slice(-6)})`;
+                if (heroBadge) heroBadge.textContent = 'GUEST CHAT · 免登入';
+                if (heroDesc) {
+                    heroDesc.textContent = '免註冊、免登入，直接私訊店家／賣家，即時溝通車況與預約看車。系統會自動給您一組訪客身分，重新整理後仍可接續原本的對話。';
+                }
+            }
+
+            if (badge) badge.textContent = idt.name;
         }
 
         // 12. 私訊聊天（免登入）
@@ -2137,25 +2222,26 @@
         let chatPollTimer = null;
 
         async function openChatModal(sellerId, sellerName, carTitle) {
-            const guest = getGuest();
+            const idt = getIdentity();
 
-            if (Number(guest.id) === Number(sellerId)) {
+            if (Number(idt.id) === Number(sellerId)) {
                 alert('這是您自己刊登的車輛，無法私訊給自己喔！');
                 return;
             }
 
             currentChatTarget = { sellerId: Number(sellerId), sellerName, carTitle };
             document.getElementById('chat-modal-title').textContent = carTitle;
-            document.getElementById('chat-modal-subtitle').textContent = `與車主 ${sellerName} 的即時聊天室 · 您的身分：${guest.name}`;
+            document.getElementById('chat-modal-subtitle').textContent = `與車主 ${sellerName} 的即時聊天室 · 您的身分：${idt.name}${idt.isMember ? '（會員）' : '（訪客）'}`;
 
             chatModal.classList.remove('hidden');
-            await fetchMessages(guest.id, Number(sellerId));
+            await fetchMessages(idt.id, Number(sellerId));
 
             // 即時更新：每 2.5 秒抓一次新訊息
             if (chatPollTimer) clearInterval(chatPollTimer);
             chatPollTimer = setInterval(() => {
                 if (chatModal.classList.contains('hidden') || !currentChatTarget) return;
-                fetchMessages(guest.id, currentChatTarget.sellerId, true);
+                // 每次輪詢重新取得身分，登入／登出後立即生效
+                fetchMessages(getIdentity().id, currentChatTarget.sellerId, true);
             }, 2500);
         }
 
@@ -2242,17 +2328,17 @@
             const content = chatInput.value.trim();
             if (!content || !currentChatTarget) return;
 
-            const guest = getGuest();
+            const idt = getIdentity();
 
             sendChatBtn.disabled = true;
             sendChatBtn.textContent = '傳送中...';
 
             const payload = {
-                sender_id: Number(guest.id),
+                sender_id: Number(idt.id),
                 receiver_id: Number(currentChatTarget.sellerId),
                 content: content,
                 car_title: currentChatTarget.carTitle,
-                sender_name: guest.name,
+                sender_name: idt.name,
                 receiver_name: currentChatTarget.sellerName,
                 is_read: false
             };
@@ -2271,7 +2357,7 @@
 
                 if (!response.ok) throw new Error('發送訊息失敗');
                 chatInput.value = '';
-                await fetchMessages(guest.id, currentChatTarget.sellerId, true);
+                await fetchMessages(idt.id, currentChatTarget.sellerId, true);
             } catch (err) {
                 console.error(err);
                 alert('訊息發送失敗，請稍後再試。');
@@ -2297,14 +2383,14 @@
         let tabPollTimer = null;
 
         async function loadChatRoomTab() {
-            const guest = getGuest();
+            const idt = getIdentity();
             renderGuestBar();
 
             const listContainer = document.getElementById('chat-conversations-list');
             listContainer.innerHTML = '<div class="text-center text-slate-400 py-10 text-xs">載入對話列表中...</div>';
 
             try {
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/messages?or=(sender_id.eq.${guest.id},receiver_id.eq.${guest.id})&order=created_at.desc`, {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/messages?or=(sender_id.eq.${idt.id},receiver_id.eq.${idt.id})&order=created_at.desc`, {
                     headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
                 });
                 if (!res.ok) throw new Error('無法取得聊天清單');
@@ -2312,7 +2398,7 @@
 
                 const partnersMap = new Map();
                 messages.forEach(msg => {
-                    const isSender = Number(msg.sender_id) === Number(guest.id);
+                    const isSender = Number(msg.sender_id) === Number(idt.id);
                     const partnerId = isSender ? msg.receiver_id : msg.sender_id;
                     const msgPartnerName = isSender ? msg.receiver_name : msg.sender_name;
 
@@ -2351,7 +2437,7 @@
         }
 
         async function selectTabChatPartner(partnerId, partnerName, carTitle) {
-            const guest = getGuest();
+            const idt = getIdentity();
 
             currentTabChatPartner = { partnerId, partnerName, carTitle };
             document.getElementById('active-chat-title').textContent = `與 ${partnerName} 對話中`;
@@ -2360,13 +2446,14 @@
             document.getElementById('chat-tab-input').disabled = false;
             document.getElementById('chat-tab-send-btn').disabled = false;
 
-            await fetchTabChatMessages(guest.id, partnerId);
+            await fetchTabChatMessages(idt.id, partnerId);
 
             if (tabPollTimer) clearInterval(tabPollTimer);
             tabPollTimer = setInterval(() => {
                 if (!currentTabChatPartner) return;
                 if (document.getElementById('tab-chat-room').classList.contains('hidden')) return;
-                fetchTabChatMessages(guest.id, currentTabChatPartner.partnerId, true);
+                // 每次輪詢重新取得身分，登入／登出後立即生效
+                fetchTabChatMessages(getIdentity().id, currentTabChatPartner.partnerId, true);
             }, 2500);
         }
 
@@ -2415,14 +2502,14 @@
             const content = input.value.trim();
             if (!content || !currentTabChatPartner) return;
 
-            const guest = getGuest();
+            const idt = getIdentity();
 
             const payload = {
-                sender_id: Number(guest.id),
+                sender_id: Number(idt.id),
                 receiver_id: Number(currentTabChatPartner.partnerId),
                 content: content,
                 car_title: currentTabChatPartner.carTitle,
-                sender_name: guest.name,
+                sender_name: idt.name,
                 receiver_name: currentTabChatPartner.partnerName,
                 is_read: false
             };
@@ -2441,7 +2528,7 @@
 
                 if (!res.ok) throw new Error('發送失敗');
                 input.value = '';
-                await fetchTabChatMessages(guest.id, currentTabChatPartner.partnerId, true);
+                await fetchTabChatMessages(idt.id, currentTabChatPartner.partnerId, true);
                 await loadChatRoomTab();
             } catch (err) {
                 console.error(err);
