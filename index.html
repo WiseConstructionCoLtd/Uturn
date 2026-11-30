@@ -14,7 +14,12 @@
          的 302 轉址造成部分瀏覽器／爬蟲取不到圖示。
          ============================================================ -->
 
-<link rel="icon" href="https://github.com/WiseConstructionCoLtd/Uturn/blob/main/app_icon.png?raw=true' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Ctext x='32' y='45' font-size='34' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="https://github.com/WiseConstructionCoLtd/Uturn/blob/main/app_icon.png?raw=true">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
 
 
     <!-- 6. 瀏覽器 / 系統介面配色（與本站 slate-900 導覽列一致） -->
@@ -268,6 +273,11 @@
                         <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
                             <span class="font-bold text-sm text-slate-800">對話列表 (Inbox)</span>
                             <span id="chat-user-badge" class="text-xs bg-blue-50 text-blue-600 font-bold px-2.5 py-1 rounded-xl">--</span>
+                        </div>
+                        <!-- 已關閉對話的還原列（有已關閉對話時才顯示） -->
+                        <div id="chat-closed-bar" style="display:none" class="mb-3 items-center justify-between gap-2 bg-slate-100/80 border border-slate-200/70 rounded-xl px-3 py-2">
+                            <span class="text-[11px] text-slate-500">已關閉 <b id="chat-closed-count" class="text-slate-700">0</b> 個對話</span>
+                            <button type="button" onclick="restoreClosedChats()" class="text-[11px] text-blue-600 font-bold hover:underline cursor-pointer shrink-0">全部還原</button>
                         </div>
                         <div id="chat-conversations-list" class="space-y-2 overflow-y-auto flex-1 pr-1">
                             <div class="text-center text-slate-400 py-10 text-xs">載入對話列表中...</div>
@@ -2382,6 +2392,64 @@
         let currentTabChatPartner = null;
         let tabPollTimer = null;
 
+        // 13-a. 關閉聊天（只影響本機對話列表顯示，不刪除資料庫訊息）
+        //   以「身分ID + 對方ID」為 key 存在 localStorage，重新整理後仍保持關閉。
+        const CLOSED_KEY = 'uturn_closed_chats_v1';
+
+        function getClosedMap() {
+            try { return JSON.parse(localStorage.getItem(CLOSED_KEY) || '{}') || {}; } catch (e) { return {}; }
+        }
+
+        function closedKeyFor(identityId, partnerId) {
+            return String(identityId) + '_' + String(partnerId);
+        }
+
+        function isChatClosed(identityId, partnerId) {
+            return !!getClosedMap()[closedKeyFor(identityId, partnerId)];
+        }
+
+        function closeChat(partnerId, partnerName, ev) {
+            if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+            const idt = getIdentity();
+            const map = getClosedMap();
+            map[closedKeyFor(idt.id, partnerId)] = { partnerName: partnerName || '', at: Date.now() };
+            try { localStorage.setItem(CLOSED_KEY, JSON.stringify(map)); } catch (e) {}
+
+            // 若正在跟這個對象對話，清空右側視窗
+            if (currentTabChatPartner && Number(currentTabChatPartner.partnerId) === Number(partnerId)) {
+                currentTabChatPartner = null;
+                if (tabPollTimer) { clearInterval(tabPollTimer); tabPollTimer = null; }
+                document.getElementById('active-chat-title').textContent = '請從左側選擇對話';
+                document.getElementById('active-chat-subtitle').textContent = '或從車源大廳點擊「私訊賣家」開始聊天';
+                document.getElementById('chat-tab-messages-box').innerHTML = '<div class="text-center text-slate-400 py-16 text-xs">尚未選擇聊天對象</div>';
+                document.getElementById('chat-tab-input').disabled = true;
+                document.getElementById('chat-tab-send-btn').disabled = true;
+                document.getElementById('chat-tab-input').value = '';
+            }
+            loadChatRoomTab();
+        }
+
+        function restoreClosedChats() {
+            const idt = getIdentity();
+            const map = getClosedMap();
+            const prefix = String(idt.id) + '_';
+            Object.keys(map).forEach(k => { if (k.indexOf(prefix) === 0) delete map[k]; });
+            try { localStorage.setItem(CLOSED_KEY, JSON.stringify(map)); } catch (e) {}
+            loadChatRoomTab();
+        }
+
+        function updateClosedBar(closedCount) {
+            const bar = document.getElementById('chat-closed-bar');
+            const cnt = document.getElementById('chat-closed-count');
+            if (!bar) return;
+            if (closedCount > 0) {
+                bar.style.display = 'flex';
+                if (cnt) cnt.textContent = closedCount;
+            } else {
+                bar.style.display = 'none';
+            }
+        }
+
         async function loadChatRoomTab() {
             const idt = getIdentity();
             renderGuestBar();
@@ -2408,25 +2476,56 @@
                             partnerName: msgPartnerName || ('對象 #' + partnerId),
                             lastMessage: msg.content,
                             carTitle: msg.car_title || 'U-Turn 嚴選好車',
-                            createdAt: msg.created_at
+                            createdAt: msg.created_at,
+                            lastSenderId: msg.sender_id
                         });
                     }
                 });
 
                 const partners = Array.from(partnersMap.values());
+
+                // 若對方在關閉後又傳來新訊息，自動重新開啟該對話（避免漏訊息）
+                const closedMap = getClosedMap();
+                let closedChanged = false;
+                partners.forEach(p => {
+                    const k = closedKeyFor(idt.id, p.partnerId);
+                    const rec = closedMap[k];
+                    if (!rec) return;
+                    const lastAt = new Date(p.createdAt).getTime();
+                    const isIncoming = Number(p.lastSenderId) !== Number(idt.id);
+                    if (isIncoming && lastAt > (rec.at || 0)) {
+                        delete closedMap[k];
+                        closedChanged = true;
+                    }
+                });
+                if (closedChanged) {
+                    try { localStorage.setItem(CLOSED_KEY, JSON.stringify(closedMap)); } catch (e) {}
+                }
+
+                // 過濾掉已關閉的對話
+                const visiblePartners = partners.filter(p => !isChatClosed(idt.id, p.partnerId));
+                const closedCount = partners.length - visiblePartners.length;
+                updateClosedBar(closedCount);
+
                 if (partners.length === 0) {
                     listContainer.innerHTML = '<div class="text-center text-slate-400 py-12 text-xs">目前尚無任何對話紀錄。<br>請至車源大廳點擊「私訊賣家」開始聊天！</div>';
                     return;
                 }
 
-                listContainer.innerHTML = partners.map(p => `
-                    <div onclick="selectTabChatPartner(${p.partnerId}, '${escapeHtml(p.partnerName).replace(/'/g, "\\'")}', '${escapeHtml(p.carTitle).replace(/'/g, "\\'")}')" class="p-3.5 rounded-2xl bg-white border border-slate-200/80 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer group">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="font-bold text-slate-900 text-sm group-hover:text-blue-600 transition-colors">${escapeHtml(p.partnerName)}</span>
-                            <span class="text-[10px] text-slate-400">${new Date(p.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                if (visiblePartners.length === 0) {
+                    listContainer.innerHTML = '<div class="text-center text-slate-400 py-12 text-xs">所有對話都已關閉。<br>點上方「全部還原」可重新顯示。</div>';
+                    return;
+                }
+
+                listContainer.innerHTML = visiblePartners.map(p => `
+                    <div onclick="selectTabChatPartner(${p.partnerId}, '${escapeHtml(p.partnerName).replace(/'/g, "\\'")}', '${escapeHtml(p.carTitle).replace(/'/g, "\\'")}')" class="relative p-3.5 pb-12 rounded-2xl bg-white border border-slate-200/80 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer group">
+                        <button type="button" onclick="closeChat(${p.partnerId}, '${escapeHtml(p.partnerName).replace(/'/g, "\\'")}', event)" title="關閉聊天" aria-label="關閉與 ${escapeHtml(p.partnerName)} 的聊天" class="absolute bottom-2.5 right-2.5 px-2.5 py-1 flex items-center justify-center rounded-md bg-red-500 hover:bg-red-600 active:bg-red-700 text-white text-[10px] font-bold leading-none tracking-wide shadow-sm transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-red-300">關閉</button>
+                        <div class="flex justify-between items-center mb-1 pr-1">
+                            <span class="font-bold text-slate-900 text-sm group-hover:text-blue-600 transition-colors truncate">${escapeHtml(p.partnerName)}</span>
+                            <span class="text-[10px] text-slate-400 shrink-0 ml-2">${new Date(p.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                         </div>
                         <div class="text-xs text-blue-600 font-medium truncate mb-1">🚗 ${escapeHtml(p.carTitle)}</div>
-                        <div class="text-xs text-slate-500 truncate">${escapeHtml(p.lastMessage)}</div>
+                        <div class="text-xs text-slate-500 truncate pr-14">${escapeHtml(p.lastMessage)}</div>
                     </div>
                 `).join('');
 
