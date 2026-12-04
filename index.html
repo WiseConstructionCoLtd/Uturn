@@ -36,12 +36,19 @@
     <meta name="description" content="U-Turn 轉角好車官方網站。提供分頁車源大廳、刊登賣車、會員即時聊天室、高價收車、車貸試算與會員點數系統。每日即時更新全台優質車源。">
     <meta name="keywords" content="U-Turn, 轉角好車, 車源大廳, 聊天室, 刊登賣車, 高價收車, 車貸試算, 會員中心平台">
 
+    <!-- 快速讀取：預先建立連線，省下 DNS／TLS 往返時間 -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://hjbhwtrypiqiusadzatl.supabase.co" crossorigin>
+    <link rel="dns-prefetch" href="https://images.unsplash.com">
+    <link rel="dns-prefetch" href="https://raw.githubusercontent.com">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- QRCode.js 用於產生 LINE 二維碼小視窗 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <!-- JSZip 用於將汽車全部圖片打包成 ZIP 壓縮檔（解壓後即為以車名命名的資料夾） -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- QRCode.js 用於產生 LINE 二維碼小視窗（非首屏必要，延後載入以加快首屏） -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- JSZip 用於將汽車全部圖片打包成 ZIP 壓縮檔（解壓後即為以車名命名的資料夾；非首屏必要，延後載入） -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
 <body class="bg-gradient-to-br from-slate-50 via-blue-50/20 to-slate-100 text-slate-900 font-sans antialiased selection:bg-blue-600 selection:text-white min-h-screen">
 
@@ -873,7 +880,7 @@
             
             <div class="text-center mb-6">
                 <div class="w-14 h-14 bg-gradient-to-tr from-blue-600 to-indigo-600 text-white rounded-2xl flex items-center justify-center text-xl font-bold mx-auto mb-3 shadow-xl shadow-blue-600/30 overflow-hidden">
-                    <img src="https://raw.githubusercontent.com/WiseConstructionCoLtd/Uturn/main/app_icon.png" alt="Logo" class="w-full h-full object-cover">
+                    <img src="https://raw.githubusercontent.com/WiseConstructionCoLtd/Uturn/main/app_icon.png" alt="Logo" fetchpriority="high" decoding="async" class="w-full h-full object-cover">
                 </div>
                 <h3 id="modal-main-title" class="text-2xl font-extrabold text-slate-900 tracking-tight">U-Turn 會員登入</h3>
                 <p id="modal-main-desc" class="text-slate-500 text-xs md:text-sm mt-1">請輸入您的姓名與會員編號 ID 進行資料庫比對</p>
@@ -1170,6 +1177,18 @@
         ];
 
         async function fetchCars() {
+            // 快速讀取：若本次工作階段已有快取，先立即渲染畫面，再於背景向伺服器更新
+            try {
+                const cached = sessionStorage.getItem('uturn_cars_cache');
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    if (Array.isArray(parsed) && parsed.length) {
+                        allCars = parsed;
+                        renderCars(allCars);
+                        syncShopIfVisible();
+                    }
+                }
+            } catch (e) { /* 快取失效時忽略，照常向伺服器讀取 */ }
             try {
                 const response = await fetch(`${SUPABASE_URL}/rest/v1/cars?select=*&order=created_at.desc`, {
                     headers: {
@@ -1182,6 +1201,7 @@
 
                 const data = await response.json();
                 allCars = (data && data.length > 0) ? data : fallbackCars;
+                try { sessionStorage.setItem('uturn_cars_cache', JSON.stringify(allCars)); } catch (e) {}
                 renderCars(allCars);
                 syncShopIfVisible();
                 
@@ -1241,7 +1261,7 @@
                     <div class="bg-white rounded-3xl shadow-lg shadow-slate-200/50 hover:shadow-2xl transition-all duration-300 border border-slate-100 overflow-hidden flex flex-col justify-between group">
                         <div class="cursor-pointer" onclick="showCarDetail(${car.id})">
                             <div class="relative h-52 overflow-hidden bg-slate-100">
-                                <img src="${imageUrl}" alt="${car.title || 'U-Turn 嚴選好車'}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                <img src="${imageUrl}" alt="${car.title || 'U-Turn 嚴選好車'}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                                 <div class="absolute top-3 left-3 flex gap-1.5">
                                     ${car.condition ? `<span class="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">${car.condition}</span>` : ''}
                                     ${isRecent ? `<span class="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md animate-pulse">✨ 剛剛上架</span>` : ''}
@@ -1313,14 +1333,14 @@
                 <div class="space-y-6">
                     <div>
                         <div class="relative h-72 sm:h-96 rounded-2xl overflow-hidden bg-slate-100 mb-3 shadow-inner">
-                            <img id="detail-main-img" src="${images[0]}" class="w-full h-full object-cover">
+                            <img id="detail-main-img" src="${images[0]}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                             ${car.condition ? `<span class="absolute top-4 left-4 bg-blue-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-md">${car.condition}</span>` : ''}
                         </div>
                         ${images.length > 1 ? `
                             <div class="flex gap-2 overflow-x-auto pb-2">
                                 ${images.map((img, idx) => `
                                     <div onclick="document.getElementById('detail-main-img').src='${img}'" class="w-20 h-20 rounded-xl overflow-hidden bg-slate-100 shrink-0 cursor-pointer border-2 border-transparent hover:border-blue-600 transition-all shadow-xs">
-                                        <img src="${img}" class="w-full h-full object-cover">
+                                        <img src="${img}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                     </div>
                                 `).join('')}
                             </div>
@@ -1512,7 +1532,7 @@
                     <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden flex flex-col justify-between">
                         <div class="cursor-pointer" onclick="showCarDetail(${car.id})">
                             <div class="relative h-48 overflow-hidden bg-slate-100">
-                                <img src="${imageUrl}" class="w-full h-full object-cover">
+                                <img src="${imageUrl}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                 ${car.condition ? `<span class="absolute top-3 left-3 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">${car.condition}</span>` : ''}
                                 <span class="absolute top-3 right-3 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">🟢 刊登中</span>
                             </div>
@@ -2041,7 +2061,7 @@
                 const thumb = document.createElement('div');
                 thumb.className = 'relative h-28 bg-slate-100 rounded-2xl overflow-hidden border border-slate-200 shadow-sm group';
                 thumb.innerHTML = `
-                    <img src="${url}" class="w-full h-full object-cover">
+                    <img src="${url}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                     ${index === 0 ? '<span class="absolute bottom-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow">封面</span>' : ''}
                     <button type="button" onclick="removeUploadedImage(${index})" class="absolute top-2 right-2 w-7 h-7 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-md transition-transform hover:scale-110 cursor-pointer" title="移除此相片">✕</button>
                 `;
@@ -2852,7 +2872,7 @@
                     <div class="bg-white rounded-3xl shadow-lg shadow-slate-200/50 hover:shadow-2xl transition-all duration-300 border border-slate-100 overflow-hidden flex flex-col group">
                         <div class="cursor-pointer" onclick="showCarDetail(${car.id})">
                             <div class="relative h-44 overflow-hidden bg-slate-100">
-                                <img src="${imageUrl}" alt="${car.title || 'U-Turn 嚴選好車'}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                <img src="${imageUrl}" alt="${car.title || 'U-Turn 嚴選好車'}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                                 ${car.condition ? `<span class="absolute top-3 left-3 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">${car.condition}</span>` : ''}
                             </div>
                             <div class="p-5">
@@ -2934,6 +2954,7 @@
             if (getShopIdFromUrl()) {
                 switchTab('shop');
             }
+
         });
     </script>
 
