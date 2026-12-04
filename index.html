@@ -14,12 +14,12 @@
          的 302 轉址造成部分瀏覽器／爬蟲取不到圖示。
          ============================================================ -->
 
-<link rel="icon" type="image/png" href="https://github.com/WiseConstructionCoLtd/Uturn/blob/main/app_icon.png?raw=true">
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
+<link rel="icon" type="image/png" href="https://raw.githubusercontent.com/WiseConstructionCoLtd/Uturn/main/app_icon.png">
+<link rel="icon" href="https://raw.githubusercontent.com/WiseConstructionCoLtd/Uturn/main/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="https://raw.githubusercontent.com/WiseConstructionCoLtd/Uturn/main/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://raw.githubusercontent.com/WiseConstructionCoLtd/Uturn/main/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://raw.githubusercontent.com/WiseConstructionCoLtd/Uturn/main/apple-touch-icon.png">
+<link rel="manifest" href="https://raw.githubusercontent.com/WiseConstructionCoLtd/Uturn/main/site.webmanifest">
 
 
     <!-- 6. 瀏覽器 / 系統介面配色（與本站 slate-900 導覽列一致） -->
@@ -68,6 +68,7 @@
                 <button onclick="switchTab('steps')" id="nav-btn-steps" class="nav-tab-btn px-3.5 py-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer">使用步驟</button>
                 <button onclick="switchTab('testimonials')" id="nav-btn-testimonials" class="nav-tab-btn px-3.5 py-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer">用戶見證</button>
                 <button onclick="switchTab('franchise')" id="nav-btn-franchise" class="nav-tab-btn px-3.5 py-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer">U-Turn加盟</button>
+                <button onclick="switchTab('shop')" id="nav-btn-shop" class="nav-tab-btn px-3.5 py-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer">🏪 個人行銷店鋪</button>
             </div>
 
             <!-- 右側功能按鈕 -->
@@ -100,6 +101,7 @@
             <button onclick="switchTab('steps'); toggleMobileMenu();" class="block w-full text-left text-slate-300 hover:text-blue-400 py-2 font-medium">使用步驟</button>
             <button onclick="switchTab('testimonials'); toggleMobileMenu();" class="block w-full text-left text-slate-300 hover:text-blue-400 py-2 font-medium">用戶見證</button>
             <button onclick="switchTab('franchise'); toggleMobileMenu();" class="block w-full text-left text-slate-300 hover:text-blue-400 py-2 font-medium">U-Turn加盟</button>
+            <button onclick="switchTab('shop'); toggleMobileMenu();" class="block w-full text-left text-slate-300 hover:text-blue-400 py-2 font-medium">🏪 個人行銷店鋪</button>
             <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
                 <a href="https://play.google.com/store/apps/details?id=com.uturn.car.app" target="_blank" class="block text-center bg-blue-600 text-white font-bold py-2.5 rounded-2xl shadow">
                     立即下載 App
@@ -437,6 +439,63 @@
                 <div id="my-cars-container">
                     <div class="text-center py-20 text-slate-400 bg-white rounded-3xl border border-slate-100 shadow-sm">
                         <span class="font-medium text-slate-500">正在檢查會員登入狀態...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 分頁：個人行銷店鋪 (Personal Marketing Shop Tab) -->
+        <section id="tab-shop" class="tab-content hidden">
+            <div class="max-w-5xl mx-auto space-y-8">
+                <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white rounded-3xl p-8 md:p-12 shadow-2xl border border-slate-800 text-center relative overflow-hidden">
+                    <div class="absolute -top-20 -right-20 w-64 h-64 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
+                    <span class="relative text-blue-400 font-bold text-xs uppercase tracking-widest bg-blue-900/60 px-3.5 py-1.5 rounded-full border border-blue-700/50">PERSONAL MARKETING SHOP</span>
+                    <h2 class="relative text-3xl md:text-4xl font-extrabold mt-3 mb-4 tracking-tight">🏪 個人行銷店鋪</h2>
+                    <p class="relative text-slate-300 text-base leading-relaxed max-w-2xl mx-auto">每位會員都有一個專屬店鋪網址。把連結分享給買家，對方點開就能直接看到您上架的所有車輛，並立即與您私訊。</p>
+                </div>
+
+                <!-- 未登入提示 -->
+                <div id="shop-login-required" class="hidden bg-white rounded-3xl p-10 md:p-14 shadow-xl shadow-slate-200/50 border border-slate-100 text-center">
+                    <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-3xl flex items-center justify-center text-3xl mx-auto mb-5 shadow-inner">🔒</div>
+                    <h3 class="text-2xl font-extrabold text-slate-900 mb-2">登入會員即可開通專屬店鋪</h3>
+                    <p class="text-slate-500 text-sm max-w-md mx-auto leading-relaxed mb-6">個人行銷店鋪需要綁定會員身分，才能產生專屬網址並彙整您上架的車輛。</p>
+                    <button onclick="openLoginModal()" class="bg-blue-600 hover:bg-blue-500 text-white font-extrabold px-8 py-3.5 rounded-2xl shadow-lg shadow-blue-600/30 transition-all cursor-pointer">👤 立即登入 / 加入會員</button>
+                </div>
+
+                <!-- 店鋪內容 -->
+                <div id="shop-content" class="hidden space-y-8">
+                    <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden">
+                        <div class="h-24 bg-gradient-to-r from-blue-600 via-indigo-600 to-slate-900"></div>
+                        <div class="px-6 md:px-10 pb-8 -mt-12">
+                            <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+                                <div class="w-24 h-24 rounded-3xl bg-white p-1.5 shadow-xl shrink-0">
+                                    <div id="shop-avatar-letter" class="w-full h-full rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center text-3xl font-black">U</div>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <h3 id="shop-name" class="text-2xl font-extrabold text-slate-900 truncate">—</h3>
+                                    <p class="text-sm text-slate-500 mt-1">店鋪代碼 <span id="shop-member-id" class="font-bold text-slate-700 font-mono">—</span> · <span id="shop-car-count" class="font-bold text-blue-600">0</span> 台車上架中</p>
+                                </div>
+                            </div>
+
+                            <!-- 會員專屬超連結網址 -->
+                            <div class="mt-6 bg-slate-50 border border-slate-200 rounded-2xl p-4 md:p-5">
+                                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">🔗 會員專屬超連結網址</div>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input id="shop-url-input" type="text" readonly class="flex-1 px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 font-mono focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all">
+                                    <button onclick="copyShopUrl()" id="shop-copy-btn" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-3 rounded-xl text-sm transition-all cursor-pointer whitespace-nowrap">📋 複製網址</button>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">此網址只會顯示您自己的店鋪與車輛。買家免登入即可瀏覽，並直接私訊您。</p>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-extrabold text-slate-900">🚗 店鋪車輛</h3>
+                            <button onclick="switchTab('sell-car')" class="text-sm font-bold text-blue-600 hover:text-blue-500 transition-colors cursor-pointer">＋ 刊登新車</button>
+                        </div>
+                        <div id="shop-cars-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
                     </div>
                 </div>
             </div>
@@ -989,6 +1048,11 @@
                 renderMyCars();
             }
 
+            // 若切換到「個人行銷店鋪」分頁，渲染店鋪
+            if (tabId === 'shop') {
+                renderShop();
+            }
+
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -1119,6 +1183,7 @@
                 const data = await response.json();
                 allCars = (data && data.length > 0) ? data : fallbackCars;
                 renderCars(allCars);
+                syncShopIfVisible();
                 
                 // 更新即時同步時間標籤
                 const now = new Date();
@@ -1133,6 +1198,7 @@
                 console.warn('遠端車源讀取受限，已自動載入高畫質示範車源：', err);
                 allCars = fallbackCars;
                 renderCars(allCars);
+                syncShopIfVisible();
                 document.getElementById('sync-time-tag').textContent = '已載入離線備用車源';
             }
         }
@@ -1212,6 +1278,14 @@
                     </div>
                 `;
             }).join('');
+        }
+
+
+
+        // 車輛資料更新後，若店鋪分頁開著就同步重繪
+        function syncShopIfVisible() {
+            const el = document.getElementById('tab-shop');
+            if (el && !el.classList.contains('hidden')) renderShop();
         }
 
         // 4. 顯示車輛詳細資料彈跳視窗
@@ -2639,6 +2713,208 @@
             if (e.key === 'Enter') sendTabChatMessage();
         });
 
+        // 12. 個人行銷店鋪 (Personal Marketing Shop)
+        // ---- 店鋪短碼：把會員編號轉成看不出來的 10 碼十六進位 ----
+        // 可逆混淆（32 位元乘法 + 位移），同一會員永遠得到同一組短碼，
+        // 不需要資料庫、不需要額外欄位，分享出去也能反解回會員編號。
+        const SHOP_CODE_A    = 0x9E3779B1; // 奇數乘數（可逆）
+        const SHOP_CODE_B    = 0x5A17C3D9; // 加偏移
+        const SHOP_CODE_AINV = 0x0E8B2F51; // A 在 mod 2^32 下的乘法反元素
+
+        function _u32(n) { return n >>> 0; }
+
+        function encodeShopCode(memberId) {
+            const num = Number(memberId);
+            if (!Number.isFinite(num) || num < 0) return null;
+            const x = _u32(num);
+            const y = _u32(Math.imul(x, SHOP_CODE_A) + SHOP_CODE_B);
+            const chk = ((y >>> 24) ^ (y >>> 16) ^ (y >>> 8) ^ y) & 0xFF;
+            return y.toString(16).padStart(8, '0') + chk.toString(16).padStart(2, '0');
+        }
+
+        function decodeShopCode(code) {
+            if (!code) return null;
+            const c = String(code).trim().toLowerCase();
+            if (!/^[0-9a-f]{10}$/.test(c)) return null;
+            const y = parseInt(c.slice(0, 8), 16) >>> 0;
+            const chk = parseInt(c.slice(8, 10), 16);
+            const expect = ((y >>> 24) ^ (y >>> 16) ^ (y >>> 8) ^ y) & 0xFF;
+            if (chk !== expect) return null; // 短碼被改過或打錯
+            return _u32(Math.imul(_u32(y - SHOP_CODE_B), SHOP_CODE_AINV));
+        }
+
+        function getShopUrl(memberId) {
+            const base = location.origin + location.pathname;
+            const code = encodeShopCode(memberId);
+            if (!code) return base;
+            return base + '?s=' + code;
+        }
+
+        function getShopIdFromUrl() {
+            try {
+                const params = new URLSearchParams(location.search);
+                // 新格式：?s=7f3a9c2e1b
+                const code = params.get('s');
+                if (code) {
+                    const id = decodeShopCode(code);
+                    if (id !== null) return id;
+                }
+                // 舊格式相容：?shop=20（舊的分享連結仍可開啟）
+                const legacy = params.get('shop');
+                if (legacy && /^\d+$/.test(legacy.trim())) return Number(legacy.trim());
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // 若網址還是舊的 ?shop=20，直接換成短碼網址，避免會員編號留在網址列
+        function normalizeShopUrl() {
+            try {
+                const params = new URLSearchParams(location.search);
+                if (!params.get('shop')) return;
+                const id = getShopIdFromUrl();
+                if (id === null) return;
+                const code = encodeShopCode(id);
+                if (!code) return;
+                params.delete('shop');
+                params.set('s', code);
+                const qs = params.toString();
+                history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+            } catch (e) { /* 忽略 */ }
+        }
+
+        function renderShop() {
+            const loginBox = document.getElementById('shop-login-required');
+            const contentBox = document.getElementById('shop-content');
+            if (!loginBox || !contentBox) return;
+
+            const member = getMember();
+            const urlShopId = getShopIdFromUrl();
+            const viewingId = urlShopId || (member ? member.id : null);
+
+            if (!viewingId) {
+                loginBox.classList.remove('hidden');
+                contentBox.classList.add('hidden');
+                return;
+            }
+
+            loginBox.classList.add('hidden');
+            contentBox.classList.remove('hidden');
+
+            const isOwner = !!(member && String(member.id) === String(viewingId));
+            const cars = (allCars || []).filter(c => String(c.seller_id) === String(viewingId));
+            const displayName = isOwner
+                ? (member.name || ('會員' + viewingId))
+                : ((cars[0] && cars[0].seller_name) ? cars[0].seller_name : ('U-Turn 店鋪 ' + (encodeShopCode(viewingId) || '')));
+
+            document.getElementById('shop-name').textContent = displayName;
+            // 頁面上不顯示真實會員編號，改顯示店鋪短碼
+            document.getElementById('shop-member-id').textContent = encodeShopCode(viewingId) || '—';
+            document.getElementById('shop-car-count').textContent = cars.length;
+            document.getElementById('shop-avatar-letter').textContent = (displayName || 'U').trim().charAt(0).toUpperCase();
+
+            const url = getShopUrl(viewingId);
+            document.getElementById('shop-url-input').value = url;
+
+            renderShopCars(cars, isOwner);
+        }
+
+        function renderShopCars(cars, isOwner) {
+            const grid = document.getElementById('shop-cars-grid');
+            if (!grid) return;
+
+            if (!cars || cars.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-16 bg-white rounded-3xl border border-slate-100 text-slate-500 shadow-sm">
+                        <div class="text-4xl mb-3">🚗</div>
+                        <p class="font-bold text-slate-800 mb-1">店鋪目前沒有上架車輛</p>
+                        <p class="text-sm">${isOwner ? '前往「刊登賣車」新增車輛，就會自動出現在您的店鋪。' : '此會員目前沒有上架車輛。'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = cars.map(car => {
+                let imageUrl = car.image_url;
+                if (!imageUrl && car.image_urls && car.image_urls.length > 0) imageUrl = car.image_urls[0];
+                if (!imageUrl) imageUrl = 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80';
+
+                const price = car.price ? `NT$ ${Number(car.price).toLocaleString()}` : '價格面議';
+                const safeName = (car.seller_name || '熱心車主').replace(/'/g, "\\'");
+                const safeTitle = (car.title || 'U-Turn 嚴選好車').replace(/'/g, "\\'");
+                const safePhone = (car.phone || '').replace(/'/g, "\\'");
+                const sid = car.seller_id ? Number(car.seller_id) : 1;
+                const lineUrl = (car.line_url && car.line_url.trim()) ? car.line_url.trim() : 'https://line.me/ti/p/V2jHA4sh5F';
+                const safeLineUrl = lineUrl.replace(/'/g, "\\'");
+
+                return `
+                    <div class="bg-white rounded-3xl shadow-lg shadow-slate-200/50 hover:shadow-2xl transition-all duration-300 border border-slate-100 overflow-hidden flex flex-col group">
+                        <div class="cursor-pointer" onclick="showCarDetail(${car.id})">
+                            <div class="relative h-44 overflow-hidden bg-slate-100">
+                                <img src="${imageUrl}" alt="${car.title || 'U-Turn 嚴選好車'}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                ${car.condition ? `<span class="absolute top-3 left-3 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">${car.condition}</span>` : ''}
+                            </div>
+                            <div class="p-5">
+                                <div class="text-base font-bold text-slate-900 mb-1.5 line-clamp-1">${car.title || '無標題車輛'}</div>
+                                <div class="text-xl font-extrabold text-blue-600 mb-3 tracking-tight">${price}</div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${car.year ? `<span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">📅 ${car.year} 年</span>` : ''}
+                                    ${car.mileage ? `<span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">🛣️ ${Number(car.mileage).toLocaleString()} 公里</span>` : ''}
+                                    ${car.location ? `<span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">📍 ${car.location}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-5 pt-0 mt-auto">
+                            <div class="flex items-center gap-2">
+                                <button onclick="showContactModal('${safePhone}', '${safeName}', '${safeTitle}')" class="flex-1 inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold py-2.5 px-2 rounded-2xl transition-all cursor-pointer whitespace-nowrap">
+                                    📞 電話
+                                </button>
+                                <button onclick="openLineQrModal('${safeLineUrl}')" class="flex-1 inline-flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold py-2.5 px-2 rounded-2xl transition-all shadow-md shadow-emerald-600/30 cursor-pointer whitespace-nowrap">
+                                    💬 LINE
+                                </button>
+                                <button onclick="openChatModal(${sid}, '${safeName}', '${safeTitle}')" class="flex-1 inline-flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold py-2.5 px-2 rounded-2xl transition-all shadow-md shadow-blue-600/30 cursor-pointer whitespace-nowrap">
+                                    💬 聊天
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copyShopUrl() {
+            const input = document.getElementById('shop-url-input');
+            if (!input || !input.value) { alert('請先登入會員，才能取得專屬店鋪網址。'); return; }
+            const url = input.value;
+            const done = () => {
+                const btn = document.getElementById('shop-copy-btn');
+                if (btn) {
+                    const old = btn.textContent;
+                    btn.textContent = '✅ 已複製';
+                    setTimeout(() => { btn.textContent = old; }, 1800);
+                }
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(done).catch(() => fallbackCopy(input, done));
+            } else {
+                fallbackCopy(input, done);
+            }
+        }
+
+        function fallbackCopy(input, done) {
+            try {
+                input.removeAttribute('readonly');
+                input.select();
+                input.setSelectionRange(0, 99999);
+                document.execCommand('copy');
+                input.setAttribute('readonly', 'readonly');
+                done();
+            } catch (e) {
+                alert('複製失敗，請手動選取網址複製：\n' + input.value);
+            }
+        }
+
         // 初始化
         document.addEventListener('DOMContentLoaded', () => {
             fetchCars();
@@ -2651,6 +2927,12 @@
                 updateSellPageState(member);
             } else {
                 updateSellPageState(null);
+            }
+
+            // 若網址帶有 ?s=短碼（或舊的 ?shop=會員ID）分享連結，自動開啟該店鋪
+            normalizeShopUrl();
+            if (getShopIdFromUrl()) {
+                switchTab('shop');
             }
         });
     </script>
