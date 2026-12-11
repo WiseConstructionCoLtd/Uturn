@@ -480,7 +480,7 @@
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <h3 id="shop-name" class="text-2xl font-extrabold text-slate-900 truncate">—</h3>
-                                    <p class="text-sm text-slate-500 mt-1">店鋪代碼 <span id="shop-member-id" class="font-bold text-slate-700 font-mono">—</span> · <span id="shop-car-count" class="font-bold text-blue-600">0</span> 台車上架中<span id="shop-sold-badge" class="hidden ml-1.5 text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full"></span></p>
+                                    <p class="text-sm text-slate-500 mt-1">店鋪代碼 <span id="shop-member-id" class="font-bold text-slate-700 font-mono">—</span> · <span id="shop-car-count" class="font-bold text-blue-600">0</span> 台車上架中</p>
                                 </div>
                             </div>
 
@@ -1370,28 +1370,21 @@
 
                 // 計算動感更新標籤（前兩筆顯示「✨ 剛剛上架」）
                 const isRecent = index < 2;
-                const sold = isCarSold(car);
 
                 return `
-                    <div class="bg-white rounded-3xl shadow-lg shadow-slate-200/50 hover:shadow-2xl transition-all duration-300 border border-slate-100 overflow-hidden flex flex-col justify-between group ${sold ? 'opacity-90' : ''}">
+                    <div class="bg-white rounded-3xl shadow-lg shadow-slate-200/50 hover:shadow-2xl transition-all duration-300 border border-slate-100 overflow-hidden flex flex-col justify-between group">
                         <div class="cursor-pointer" onclick="showCarDetail(${car.id})">
                             <div class="relative h-52 overflow-hidden bg-slate-100">
-                                <img src="${imageUrl}" alt="${car.title || 'U-Turn 嚴選好車'}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${sold ? 'grayscale-[35%] opacity-85' : ''}">
+                                <img src="${imageUrl}" alt="${car.title || 'U-Turn 嚴選好車'}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                                 <div class="absolute top-3 left-3 flex gap-1.5">
                                     ${car.condition ? `<span class="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">${car.condition}</span>` : ''}
-                                    ${!sold && isRecent ? `<span class="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md animate-pulse">✨ 剛剛上架</span>` : ''}
+                                    ${isRecent ? `<span class="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md animate-pulse">✨ 剛剛上架</span>` : ''}
                                 </div>
-                                ${sold ? `
-                                    <span class="absolute top-3 right-3 bg-red-600 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-md tracking-wider">已出售</span>
-                                    <div class="absolute inset-0 bg-slate-900/35 flex items-center justify-center pointer-events-none">
-                                        <span class="border-2 border-white/90 bg-red-600/90 text-white font-black text-base tracking-widest px-5 py-1.5 rounded-xl shadow-xl -rotate-6">已出售 SOLD</span>
-                                    </div>
-                                ` : ''}
                                 <span class="absolute bottom-3 right-3 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-xl shadow">🔍 點擊看詳細資料</span>
                             </div>
                             <div class="p-6">
                                 <div class="text-xl font-bold text-slate-900 mb-2 line-clamp-1 hover:text-blue-600 transition-colors">${car.title || '無標題車輛'}</div>
-                                <div class="text-2xl font-extrabold ${sold ? 'text-slate-400 line-through' : 'text-blue-600'} mb-4 tracking-tight">${formattedPrice}</div>
+                                <div class="text-2xl font-extrabold text-blue-600 mb-4 tracking-tight">${formattedPrice}</div>
                                 
                                 <div class="flex flex-wrap gap-2 mb-4">
                                     ${car.condition ? `<span class="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-xl font-medium">🛡️ ${car.condition}</span>` : ''}
@@ -1449,15 +1442,13 @@
             const safeSellerId = car.seller_id ? Number(car.seller_id) : 1;
             const lineUrl = car.line_url ? car.line_url.trim() : '';
 
-            const sold = isCarSold(car);
             const detailContainer = document.getElementById('car-detail-content');
             detailContainer.innerHTML = `
                 <div class="space-y-6">
                     <div>
                         <div class="relative h-72 sm:h-96 rounded-2xl overflow-hidden bg-slate-100 mb-3 shadow-inner">
-                            <img id="detail-main-img" src="${images[0]}" loading="lazy" decoding="async" class="w-full h-full object-cover ${sold ? 'grayscale-[30%] opacity-90' : ''}">
+                            <img id="detail-main-img" src="${images[0]}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                             ${car.condition ? `<span class="absolute top-4 left-4 bg-blue-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-md">${car.condition}</span>` : ''}
-                            ${sold ? `<span class="absolute top-4 right-4 bg-red-600 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-md tracking-wider">已出售 SOLD</span>` : ''}
                         </div>
                         ${images.length > 1 ? `
                             <div class="flex gap-2 overflow-x-auto pb-2">
@@ -1471,11 +1462,8 @@
                     </div>
 
                     <div>
-                        <div class="flex flex-wrap items-center gap-2 mb-2">
-                            <div class="text-2xl md:text-3xl font-extrabold text-slate-900">${car.title || '無標題車輛'}</div>
-                            ${sold ? `<span class="bg-red-600 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-sm">已出售</span>` : ''}
-                        </div>
-                        <div class="text-3xl font-black ${sold ? 'text-slate-400 line-through' : 'text-blue-600'} tracking-tight">${formattedPrice}</div>
+                        <div class="text-2xl md:text-3xl font-extrabold text-slate-900 mb-2">${car.title || '無標題車輛'}</div>
+                        <div class="text-3xl font-black text-blue-600 tracking-tight">${formattedPrice}</div>
                     </div>
 
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-5 rounded-2xl border border-slate-100 text-sm shadow-inner">
@@ -1653,18 +1641,14 @@
                 if (!imageUrl && car.image_urls && car.image_urls.length > 0) imageUrl = car.image_urls[0];
                 if (!imageUrl) imageUrl = 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80';
                 const formattedPrice = car.price ? `NT$ ${Number(car.price).toLocaleString()}` : '價格面議';
-                const sold = isCarSold(car);
 
                 return `
                     <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden flex flex-col justify-between">
                         <div class="cursor-pointer" onclick="showCarDetail(${car.id})">
                             <div class="relative h-48 overflow-hidden bg-slate-100">
-                                <img src="${imageUrl}" loading="lazy" decoding="async" class="w-full h-full object-cover ${sold ? 'grayscale-[35%] opacity-85' : ''}">
+                                <img src="${imageUrl}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                 ${car.condition ? `<span class="absolute top-3 left-3 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">${car.condition}</span>` : ''}
-                                ${sold
-                                    ? `<span class="absolute top-3 right-3 bg-red-600 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-md">🔴 已出售</span>`
-                                    : `<span class="absolute top-3 right-3 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">🟢 刊登中</span>`
-                                }
+                                <span class="absolute top-3 right-3 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">🟢 刊登中</span>
                             </div>
                             <div class="p-6">
                                 <div class="text-lg font-bold text-slate-900 mb-1 line-clamp-1">${car.title || '無標題車輛'}</div>
@@ -1678,10 +1662,6 @@
                             </div>
                         </div>
                         <div class="p-6 pt-0 border-t border-slate-100 mt-2 space-y-2">
-                            ${sold
-                                ? `<button type="button" onclick="toggleCarSold(${car.id}, false)" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold py-3 rounded-2xl transition-all shadow-sm cursor-pointer text-sm flex items-center justify-center gap-2"><span>↩️</span> 取消已出售標籤</button>`
-                                : `<button type="button" onclick="toggleCarSold(${car.id}, true)" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold py-3 rounded-2xl transition-all shadow-sm cursor-pointer text-sm flex items-center justify-center gap-2"><span>🏷️</span> 標記為已出售</button>`
-                            }
                             <button onclick="openEditCarModal(${car.id})" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold py-3 rounded-2xl transition-all shadow-sm cursor-pointer text-sm flex items-center justify-center gap-2">
                                 <span>✏️</span> 修正 / 更新汽車資料
                             </button>
@@ -2121,7 +2101,6 @@
             if (chatTabEl && !chatTabEl.classList.contains('hidden')) {
                 loadChatRoomTab();
             }
-            syncShopIfVisible();
         }
 
         function updateSellPageState(member) {
@@ -2302,7 +2281,6 @@
             if (chatTab && !chatTab.classList.contains('hidden')) {
                 loadChatRoomTab();
             }
-            syncShopIfVisible();
         });
 
         // 8. 本地多張圖片壓縮、Supabase Storage 雲端上傳與預覽管理系統
@@ -3186,127 +3164,16 @@
                 ? (member.name || ('會員' + viewingId))
                 : ((cars[0] && cars[0].seller_name) ? cars[0].seller_name : ('U-Turn 店鋪 ' + (encodeShopCode(viewingId) || '')));
 
-            const soldCount = cars.filter(isCarSold).length;
-            const activeCount = cars.length - soldCount;
-
             document.getElementById('shop-name').textContent = displayName;
             // 頁面上不顯示真實會員編號，改顯示店鋪短碼
             document.getElementById('shop-member-id').textContent = encodeShopCode(viewingId) || '—';
-            document.getElementById('shop-car-count').textContent = activeCount;
-            const soldBadgeEl = document.getElementById('shop-sold-badge');
-            if (soldBadgeEl) {
-                if (soldCount > 0) {
-                    soldBadgeEl.textContent = `已售 ${soldCount} 台`;
-                    soldBadgeEl.classList.remove('hidden');
-                } else {
-                    soldBadgeEl.classList.add('hidden');
-                }
-            }
+            document.getElementById('shop-car-count').textContent = cars.length;
             document.getElementById('shop-avatar-letter').textContent = (displayName || 'U').trim().charAt(0).toUpperCase();
 
             const url = getShopUrl(viewingId);
             document.getElementById('shop-url-input').value = url;
 
             renderShopCars(cars, isOwner);
-        }
-
-        // ---- 已出售標籤狀態管理（優先同步 Supabase，失敗或無欄位時自動備援至 localStorage）----
-        const SOLD_CARS_LOCAL_KEY = 'uturn_sold_cars_v1';
-        let shopToastTimer = null;
-
-        function getLocalSoldMap() {
-            try {
-                return JSON.parse(localStorage.getItem(SOLD_CARS_LOCAL_KEY) || '{}') || {};
-            } catch (e) {
-                return {};
-            }
-        }
-
-        function setLocalSoldState(carId, isSold) {
-            try {
-                const map = getLocalSoldMap();
-                map[String(carId)] = Boolean(isSold);
-                localStorage.setItem(SOLD_CARS_LOCAL_KEY, JSON.stringify(map));
-            } catch (e) {}
-        }
-
-        function clearLocalSoldState(carId) {
-            try {
-                const map = getLocalSoldMap();
-                delete map[String(carId)];
-                localStorage.setItem(SOLD_CARS_LOCAL_KEY, JSON.stringify(map));
-            } catch (e) {}
-        }
-
-        function isCarSold(car) {
-            if (!car) return false;
-            if (typeof car.is_sold === 'boolean') return car.is_sold;
-            const map = getLocalSoldMap();
-            if (Object.prototype.hasOwnProperty.call(map, String(car.id))) {
-                return Boolean(map[String(car.id)]);
-            }
-            return false;
-        }
-
-        function showShopToast(message) {
-            const toast = document.getElementById('uturn-toast');
-            if (!toast) return;
-            toast.textContent = message;
-            toast.classList.remove('hidden');
-            if (shopToastTimer) clearTimeout(shopToastTimer);
-            shopToastTimer = setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 3000);
-        }
-
-        async function toggleCarSold(carId, nextSold) {
-            const member = getMember();
-            if (!member) {
-                showShopToast('⚠️ 請先登入會員才能操作「已出售」標籤');
-                openLoginModal();
-                return;
-            }
-
-            const car = allCars.find(c => Number(c.id) === Number(carId));
-            if (!car) return;
-
-            if (Number(car.seller_id) !== Number(member.id)) {
-                showShopToast('⚠️ 您只能修改自己店鋪的車輛狀態');
-                return;
-            }
-
-            const targetSold = Boolean(nextSold);
-
-            // 立即更新前端狀態與畫面
-            car.is_sold = targetSold;
-            try { sessionStorage.setItem('uturn_cars_cache', JSON.stringify(allCars)); } catch (e) {}
-            renderShop();
-            filterAndSortCars();
-            const myCarsTab = document.getElementById('tab-my-cars');
-            if (myCarsTab && !myCarsTab.classList.contains('hidden')) {
-                renderMyCars();
-            }
-
-            try {
-                const response = await fetch(`${SUPABASE_URL}/rest/v1/cars?id=eq.${carId}&seller_id=eq.${member.id}`, {
-                    method: 'PATCH',
-                    headers: {
-                        'apikey': SUPABASE_ANON_KEY,
-                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-                        'Content-Type': 'application/json',
-                        'Prefer': 'return=representation'
-                    },
-                    body: JSON.stringify({ is_sold: targetSold })
-                });
-
-                if (!response.ok) throw new Error('Supabase PATCH failed');
-                clearLocalSoldState(carId);
-                showShopToast(targetSold ? '✅ 已標記為「已出售」並同步至雲端' : '✅ 已取消「已出售」標籤並同步至雲端');
-            } catch (err) {
-                console.warn('雲端 is_sold 更新失敗，已切換為本機儲存：', err);
-                setLocalSoldState(carId, targetSold);
-                showShopToast(targetSold ? '🏷️ 已標記為「已出售」（已儲存於本機）' : '↩️ 已取消「已出售」標籤（已儲存於本機）');
-            }
         }
 
         function renderShopCars(cars, isOwner) {
@@ -3336,27 +3203,17 @@
                 const sid = car.seller_id ? Number(car.seller_id) : 1;
                 const lineUrl = (car.line_url && car.line_url.trim()) ? car.line_url.trim() : 'https://line.me/ti/p/V2jHA4sh5F';
                 const safeLineUrl = lineUrl.replace(/'/g, "\\'");
-                const sold = isCarSold(car);
 
                 return `
-                    <div class="bg-white rounded-3xl shadow-lg shadow-slate-200/50 hover:shadow-2xl transition-all duration-300 border ${sold ? 'border-red-200/80' : 'border-slate-100'} overflow-hidden flex flex-col group">
-                        <div class="cursor-pointer ${sold ? 'opacity-90' : ''}" onclick="showCarDetail(${car.id})">
+                    <div class="bg-white rounded-3xl shadow-lg shadow-slate-200/50 hover:shadow-2xl transition-all duration-300 border border-slate-100 overflow-hidden flex flex-col group">
+                        <div class="cursor-pointer" onclick="showCarDetail(${car.id})">
                             <div class="relative h-44 overflow-hidden bg-slate-100">
-                                <img src="${imageUrl}" alt="${car.title || 'U-Turn 嚴選好車'}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${sold ? 'grayscale-[35%] opacity-85' : ''}">
+                                <img src="${imageUrl}" alt="${car.title || 'U-Turn 嚴選好車'}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                                 ${car.condition ? `<span class="absolute top-3 left-3 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">${car.condition}</span>` : ''}
-                                ${sold ? `
-                                    <span class="absolute top-3 right-3 bg-red-600 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-md tracking-wider">已出售</span>
-                                    <div class="absolute inset-0 bg-slate-900/35 flex items-center justify-center pointer-events-none">
-                                        <span class="border-2 border-white/90 bg-red-600/90 text-white font-black text-base tracking-widest px-5 py-1.5 rounded-xl shadow-xl -rotate-6">已出售 SOLD</span>
-                                    </div>
-                                ` : ''}
                             </div>
                             <div class="p-5">
-                                <div class="flex items-center gap-2 mb-1.5">
-                                    ${sold ? `<span class="shrink-0 text-[11px] font-extrabold bg-red-50 text-red-600 border border-red-200 px-2 py-0.5 rounded-lg">已出售</span>` : ''}
-                                    <div class="text-base font-bold text-slate-900 line-clamp-1">${car.title || '無標題車輛'}</div>
-                                </div>
-                                <div class="text-xl font-extrabold ${sold ? 'text-slate-400 line-through' : 'text-blue-600'} mb-3 tracking-tight">${price}</div>
+                                <div class="text-base font-bold text-slate-900 mb-1.5 line-clamp-1">${car.title || '無標題車輛'}</div>
+                                <div class="text-xl font-extrabold text-blue-600 mb-3 tracking-tight">${price}</div>
                                 <div class="flex flex-wrap gap-1.5">
                                     ${car.year ? `<span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">📅 ${car.year} 年</span>` : ''}
                                     ${car.mileage ? `<span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">🛣️ ${Number(car.mileage).toLocaleString()} 公里</span>` : ''}
@@ -3364,7 +3221,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="p-5 pt-0 mt-auto space-y-2.5">
+                        <div class="p-5 pt-0 mt-auto">
                             <div class="flex items-center gap-2">
                                 <button onclick="showContactModal('${safePhone}', '${safeName}', '${safeTitle}')" class="flex-1 inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold py-2.5 px-2 rounded-2xl transition-all cursor-pointer whitespace-nowrap">
                                     📞 電話
@@ -3376,11 +3233,6 @@
                                     💬 聊天
                                 </button>
                             </div>
-                            ${isOwner ? (
-                                sold
-                                    ? `<button type="button" onclick="toggleCarSold(${car.id}, false)" class="w-full inline-flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold py-2.5 px-3 rounded-2xl transition-all cursor-pointer">↩️ 取消已出售標籤</button>`
-                                    : `<button type="button" onclick="toggleCarSold(${car.id}, true)" class="w-full inline-flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-extrabold py-2.5 px-3 rounded-2xl transition-all cursor-pointer">🏷️ 標記為已出售</button>`
-                            ) : ''}
                         </div>
                     </div>
                 `;
@@ -3441,9 +3293,6 @@
 
         });
     </script>
-
-    <!-- 狀態提示 Toast -->
-    <div id="uturn-toast" class="fixed bottom-6 right-6 z-[60] hidden max-w-sm bg-slate-900 text-white text-sm font-bold px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700/80 transition-all duration-300"></div>
 
 </body>
 </html>
